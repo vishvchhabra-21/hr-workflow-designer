@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum NodeType {
+  START
+  TASK
+  APPROVAL
+  AUTOMATED
+  END
+}
+
+enum SimulationStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum StepStatus {
+  SUCCESS
+  PENDING_MANUAL
+  APPROVED
+  REJECTED
+  FAILED
+}
+
+model User {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  name      String
+  workflows Workflow[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("users")
+}
+
+model Workflow {
+  id             String          @id @default(uuid())
+  name           String          @db.VarChar(150)
+  description    String?
+  status         WorkflowStatus  @default(DRAFT)
+  version        Int             @default(1)
+  createdById    String?
+  createdBy      User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  nodes          WorkflowNode[]
+  edges          WorkflowEdge[]
+  simulationRuns SimulationRun[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([name])
+  @@index([status])
+  @@index([updatedAt(sort: Desc)])
+  @@map("workflows")
+}
+
+model WorkflowNode {
+  id         String    @id @default(uuid())
+  workflowId String
+  workflow   Workflow  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  type       NodeType
+  label      String    @db.VarChar(150)
+  positionX  Float
+  positionY  Float
+  config     Json      @default("{}")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  sourceEdges WorkflowEdge[] @relation("SourceNode")
+  targetEdges WorkflowEdge[] @relation("TargetNode")
+
+  @@index([workflowId])
+  @@index([type])
+  @@map("workflow_nodes")
+}
+
+model WorkflowEdge {
+  id           String       @id @default(uuid())
+  workflowId   String
+  workflow     Workflow     @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  sourceNodeId String
+  sourceNode   WorkflowNode @relation("SourceNode", fields: [sourceNodeId], references: [id], onDelete: Cascade)
+  targetNodeId String
+  targetNode   WorkflowNode @relation("TargetNode", fields: [targetNodeId], references: [id], onDelete: Cascade)
+  label        String?      @db.VarChar(150)
+  createdAt    DateTime     @default(now())
+
+  @@unique([workflowId, sourceNodeId, targetNodeId])
+  @@index([workflowId])
+  @@map("workflow_edges")
+}
+
+model AutomationAction {
+  id              String   @id @default(uuid())
+  key             String   @unique @db.VarChar(100)
+  name            String   @db.VarChar(150)
+  description     String?
+  parameterSchema Json
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("automation_actions")
+}
+
+model SimulationRun {
+  id            String           @id @default(uuid())
+  workflowId    String
+  workflow      Workflow         @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  status        SimulationStatus
+  inputSnapshot Json
+  stepLogs      SimulationStepLog[]
+  startedAt     DateTime         @default(now())
+  completedAt   DateTime?
+  createdAt     DateTime         @default(now())
+
+  @@index([workflowId])
+  @@index([status])
+  @@index([startedAt(sort: Desc)])
+  @@map("simulation_runs")
+}
+
+model SimulationStepLog {
+  id              String     @id @default(uuid())
+  simulationRunId String
+  simulationRun   SimulationRun @relation(fields: [simulationRunId], references: [id], onDelete: Cascade)
+  nodeId          String?
+  nodeType        NodeType?
+  status          StepStatus
+  message         String
+  stepOrder       Int
+  timestamp       DateTime   @default(now())
+
+  @@index([simulationRunId, stepOrder])
+  @@map("simulation_step_logs")
+}

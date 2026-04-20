@@ -1,0 +1,17 @@
+version: "3.9"
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hr-workflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: hr_workflow_designer
+    ports:
+      - "5432:5432"
+    volumes:
+      - hr_workflow_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  hr_workflow_postgres_data:

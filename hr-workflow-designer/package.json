@@ -1,0 +1,21 @@
+{
+  "name": "hr-workflow-designer",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace @hr-workflow-designer/api run dev",
+    "dev:web": "npm --workspace @hr-workflow-designer/web run dev",
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "build": "npm run build --workspace @hr-workflow-designer/api && npm run build --workspace @hr-workflow-designer/web",
+    "db:migrate": "npm --workspace @hr-workflow-designer/api run prisma:migrate",
+    "db:seed": "npm --workspace @hr-workflow-designer/api run prisma:seed",
+    "db:generate": "npm --workspace @hr-workflow-designer/api run prisma:generate"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

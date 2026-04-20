@@ -1,0 +1,14 @@
+import clsx from "clsx";
+import type { InputHTMLAttributes } from "react";
+
+export default function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      className={clsx(
+        "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none ring-brand-500 focus:ring-2",
+        className
+      )}
+      {...props}
+    />
+  );
+}

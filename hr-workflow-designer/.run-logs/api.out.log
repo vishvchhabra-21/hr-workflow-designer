@@ -1,0 +1,8 @@
+
+> hr-workflow-designer@1.0.0 dev:api
+> npm --workspace @hr-workflow-designer/api run dev
+
+
+> @hr-workflow-designer/api@1.0.0 dev
+> tsx watch src/server.ts
+
